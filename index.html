@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rhirie's Vibrant Garden 💙</title>
+    <style>
+        body, html { margin: 0; padding: 0; background: #000a1a; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; touch-action: none; }
+        #inst-toggle { position: absolute; top: 20px; right: 20px; background: rgba(0, 191, 255, 0.9); border: 2px solid #ffffff; color: white; padding: 10px 18px; border-radius: 25px; cursor: pointer; z-index: 200; font-weight: bold; box-shadow: 0 0 15px rgba(255,255,255,0.5); }
+        #inst-panel { position: absolute; top: 75px; right: 20px; background: rgba(255, 255, 255, 0.95); color: #0044ff; padding: 20px; border-radius: 15px; border: 2px solid #00BFFF; display: none; z-index: 200; font-size: 14px; width: 220px; box-shadow: 0 0 20px rgba(0, 0, 0, 0.2); }
+        #speech-bubble { position: absolute; background: white; border-radius: 15px; padding: 10px 15px; font-weight: bold; color: #333; font-size: 14px; display: none; z-index: 100; box-shadow: 0 0 15px rgba(255,255,255,0.5); transform: translate(-50%, -100%); pointer-events: none; }
+        #speech-bubble::after { content: ''; position: absolute; bottom: -10px; left: 50%; border-width: 10px 10px 0; border-style: solid; border-color: white transparent; transform: translateX(-50%); }
+        #joystick-wrapper { position: absolute; bottom: 40px; left: 40px; width: 100px; height: 100px; background: rgba(255, 255, 255, 0.3); border-radius: 50%; z-index: 20; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255, 255, 255, 0.6); }
+        #joystick-knob { width: 40px; height: 40px; background: #ffffff; border-radius: 50%; box-shadow: 0 0 10px #B9E9FF; }
+        @media (min-width: 1024px) { #joystick-wrapper { display: none; } }
+    </style>
+</head>
+<body>
+    <button id="inst-toggle">Instructions</button>
+    <div id="inst-panel">
+        <strong>CONTROLS:</strong><br>
+        • <b>Walk:</b> WASD / Joystick<br>
+        • <b>Sit:</b> 'E' near bench<br>
+        • <b>Wave:</b> 'G' (Magic Candle!)<br>
+        • <b>Look:</b> Drag to see around
+    </div>
+    <div id="speech-bubble">Happy New Year my Rhirie! 🎆💙</div>
+    <div id="joystick-wrapper"><div id="joystick-knob"></div></div>
+
+    <script type="importmap"> { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } } </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const toggle = document.getElementById('inst-toggle');
+        const panel = document.getElementById('inst-panel');
+        toggle.onclick = () => panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x00081a);
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const matBlue = new THREE.MeshPhongMaterial({ color: 0x00BFFF });
+        const matSkin = new THREE.MeshPhongMaterial({ color: 0xffffff });
+        const matBlack = new THREE.MeshPhongMaterial({ color: 0x111111 });
+
+        function createFace(text) {
+            const canv = document.createElement('canvas'); const ctx = canv.getContext('2d');
+            canv.width = 256; canv.height = 256; ctx.fillStyle = "white"; ctx.fillRect(0,0,256,256);
+            ctx.fillStyle = "#222"; ctx.font = "bold 70px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(text, 128, 128); return new THREE.CanvasTexture(canv);
+        }
+        const faceHappy = createFace("(>‿<)"), faceBlink = createFace("( -_ -)"), faceBoy = createFace("(⌐■_■)");
+
+        // --- CHARACTERS ---
+        const girl = new THREE.Group();
+        const gFace = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), [matSkin, matSkin, matSkin, matSkin, new THREE.MeshBasicMaterial({map: faceHappy}), matSkin]);
+        gFace.position.y = 0.85;
+        const gHairTop = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.3, 0.7), matBlack); gHairTop.position.y = 0.3;
+        const gHairLong = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.2, 0.25), matBlack); gHairLong.position.set(0, -0.2, -0.3);
+        gFace.add(gHairTop, gHairLong);
+        const gArmL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.7, 0.18), matSkin); gArmL.position.set(-0.45, 0.1, 0);
+        const gArmR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.7, 0.18), matSkin); gArmR.position.set(0.45, 0.1, 0);
+        const gLegL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.8, 0.25), matBlue); gLegL.position.set(-0.2, -0.9, 0);
+        const gLegR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.8, 0.25), matBlue); gLegR.position.set(0.2, -0.9, 0);
+        girl.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 1, 0.4), matBlue), gFace, gLegL, gLegR, gArmL, gArmR);
+        girl.position.set(5, 1.3, 5); scene.add(girl);
+
+        const boy = new THREE.Group();
+        const bFace = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), [matSkin, matSkin, matSkin, matSkin, new THREE.MeshBasicMaterial({map: faceBoy}), matSkin]);
+        bFace.position.y = 0.85;
+        const bHair = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.2, 0.65), matBlack); bHair.position.y = 0.35; bFace.add(bHair);
+        const bArmL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.7, 0.18), matSkin); bArmL.position.set(-0.45, 0.1, 0);
+        const bArmR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.7, 0.18), matSkin); bArmR.position.set(0.45, 0.1, 0);
+        const bLegL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 0.3), matBlack); bLegL.position.set(-0.25, -0.6, 0.5); bLegL.rotation.x = -Math.PI/2;
+        const bLegR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 0.3), matBlack); bLegR.position.set(0.25, -0.6, 0.5); bLegR.rotation.x = -Math.PI/2;
+        boy.add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 1, 0.5), matBlue), bFace, bLegL, bLegR, bArmL, bArmR);
+        boy.position.set(1.4, 1.2, -7.3); scene.add(boy);
+
+        // --- CAKE ---
+        const cake = new THREE.Group();
+        cake.add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 32), new THREE.MeshPhongMaterial({color: 0xfffdd0})));
+        const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), new THREE.MeshPhongMaterial({color: 0xffffff}));
+        candle.position.y = 0.35;
+        const flame = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({color: 0xffaa00}));
+        flame.position.y = 0.2; 
+        const candleLight = new THREE.PointLight(0xffaa00, 3, 5); candleLight.position.y = 0.2;
+        candle.add(flame, candleLight); cake.add(candle);
+        cake.position.set(0, 0.8, -7.3); scene.add(cake);
+
+        // --- BUNNIES ---
+        const bunnies = [];
+        const createBunny = () => {
+            const b = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 12), matSkin);
+            const earL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3, 0.05), matSkin); earL.position.set(0.12, 0.3, 0);
+            const earR = earL.clone(); earR.position.x = -0.12;
+            b.add(body, earL, earR);
+            b.position.set((Math.random()-0.5)*40, 0.3, (Math.random()-0.5)*40);
+            scene.add(b); return b;
+        };
+        for(let i=0; i<6; i++) bunnies.push(createBunny());
+
+        // Heart & World
+        const hShape = new THREE.Shape(); hShape.moveTo(0,-3.5); hShape.bezierCurveTo(0,-3.7,0.5,-5,2,-5); hShape.bezierCurveTo(4,-5,5,-3.5,5,-2); hShape.bezierCurveTo(5,0,2,2.5,0,5); hShape.bezierCurveTo(-2,2.5,-5,0,-5,-2); hShape.bezierCurveTo(-5,-3.5,-4,-5,-2,-5); hShape.bezierCurveTo(-0.5,-5,0,-3.7,0,-3.5);
+        const heart = new THREE.Mesh(new THREE.ExtrudeGeometry(hShape, {depth: 0.8, bevelEnabled: true}), new THREE.MeshPhongMaterial({color: 0x00BFFF, emissive: 0x0044FF}));
+        heart.rotation.x = Math.PI; heart.scale.set(0.5, 0.5, 0.5); heart.position.set(0, 15, 0); scene.add(heart);
+
+        const bColors = [0x00BFFF, 0xffffff, 0x4682B4, 0x00ffaa, 0xff00aa];
+        const balloons = [];
+        for(let i=0; i<15; i++) {
+            const b = new THREE.Group();
+            const bal = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE.MeshPhongMaterial({color: bColors[i % 5]}));
+            const str = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 2.5), new THREE.MeshBasicMaterial({color: 0xffffff}));
+            str.position.y = -1.5; b.add(bal, str);
+            b.position.set((Math.random()-0.5)*50, 5 + Math.random()*5, (Math.random()-0.5)*50);
+            scene.add(b); balloons.push(b);
+        }
+
+        const createTree = (x, z) => {
+            const t = new THREE.Group();
+            t.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 4), new THREE.MeshPhongMaterial({color: 0x3d2b1f})));
+            const lv = new THREE.Mesh(new THREE.SphereGeometry(2.5), new THREE.MeshPhongMaterial({color: 0x1a4d1a}));
+            lv.position.y = 2.5; t.add(lv); t.position.set(x, 2, z); scene.add(t);
+        };
+        [ [15,-15], [-18,-10], [15,15], [-15,18], [25, 0], [-25, 0] ].forEach(p => createTree(p[0], p[1]));
+
+        for(let i=0; i<200; i++) {
+            const f = new THREE.Mesh(new THREE.CircleGeometry(0.2, 5), new THREE.MeshBasicMaterial({color: Math.random() > 0.5 ? 0x00BFFF : 0xffffff, side: THREE.DoubleSide}));
+            f.position.set((Math.random()-0.5)*60, 0.05, (Math.random()-0.5)*60); f.rotation.x = -Math.PI/2; scene.add(f);
+        }
+
+        const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 32), new THREE.MeshPhongMaterial({color: 0x0a2a0a}));
+        ground.rotation.x = -Math.PI/2; scene.add(ground);
+        const bench = new THREE.Group(); bench.add(new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.2, 1.5), new THREE.MeshPhongMaterial({color: 0x4d3319})));
+        bench.position.set(0, 0.5, -8); scene.add(bench);
+
+        // Sky & Message
+        const moon = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 32), new THREE.MeshBasicMaterial({color: 0xffffea}));
+        moon.position.set(0, 45, 100); scene.add(moon);
+        
+        const skyCanv = document.createElement('canvas'); skyCanv.width = 2048; skyCanv.height = 256; const skyCtx = skyCanv.getContext('2d');
+        skyCtx.textAlign = "center"; skyCtx.font = "bold 90px Arial";
+        const skyTex = new THREE.CanvasTexture(skyCanv);
+        const skyMessage = new THREE.Mesh(new THREE.PlaneGeometry(80, 10), new THREE.MeshBasicMaterial({map: skyTex, transparent: true, opacity: 0, side: THREE.DoubleSide}));
+        skyMessage.position.set(0, 50, -60); scene.add(skyMessage);
+
+        const starGeo = new THREE.BufferGeometry(); const starPos = new Float32Array(1200 * 3);
+        for(let i=0; i<1200*3; i+=3) { starPos[i]=(Math.random()-0.5)*400; starPos[i+1]=Math.random()*200; starPos[i+2]=(Math.random()-0.5)*400; }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({size: 0.35, transparent: true}));
+        scene.add(stars);
+
+        const petals = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Array(150 * 3).fill(0).map(()=> (Math.random()-0.5)*50), 3)), new THREE.PointsMaterial({color: 0xB9E9FF, size: 0.2, transparent: true, opacity: 0}));
+        scene.add(petals);
+
+        // Fireworks System
+        const fwGroup = new THREE.Group(); scene.add(fwGroup);
+        const launchFirework = () => {
+            const color = bColors[Math.floor(Math.random()*bColors.length)];
+            const geo = new THREE.BufferGeometry();
+            const pos = new Float32Array(50 * 3);
+            for(let i=0; i<50*3; i++) pos[i] = 0;
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const fw = new THREE.Points(geo, new THREE.PointsMaterial({color, size: 0.4, transparent: true}));
+            fw.position.set((Math.random()-0.5)*60, 10+Math.random()*20, -40-Math.random()*20);
+            const vel = Array.from({length: 50}, () => new THREE.Vector3((Math.random()-0.5)*0.5, (Math.random()-0.5)*0.5, (Math.random()-0.5)*0.5));
+            fwGroup.add(fw);
+            setTimeout(() => { fwGroup.remove(fw); geo.dispose(); }, 2000);
+            return { mesh: fw, vel };
+        };
+        let activeFireworks = [];
+
+        // Lighting
+        const ambLight = new THREE.AmbientLight(0xffffff, 0.9); scene.add(ambLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.7); dirLight.position.set(15, 30, 15); scene.add(dirLight);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target = girl.position; camera.position.set(0, 15, 30);
+        
+        let move = {x:0, z:0}, sitting=false, keys={}, waving = false;
+        const flameColors = [0xffaa00, 0x00ffaa, 0xaa00ff, 0x00aaff]; let cIdx = 0;
+
+        window.onkeydown = (e) => { 
+            keys[e.code] = true; 
+            if(e.code === 'KeyE') {
+                if(girl.position.distanceTo(bench.position) < 4 && !sitting) {
+                    sitting = true; girl.position.set(-2.0, 1.2, -7.5); girl.rotation.y = 0.2;
+                    document.getElementById('speech-bubble').style.display = 'block';
+                } else if (sitting) {
+                    sitting = false; girl.position.z += 2; document.getElementById('speech-bubble').style.display = 'none';
+                    controls.target.copy(girl.position);
+                }
+            }
+            if(e.code === 'KeyG') { waving = true; cIdx = (cIdx + 1) % flameColors.length; flame.material.color.setHex(flameColors[cIdx]); candleLight.color.setHex(flameColors[cIdx]); setTimeout(()=>waving=false, 1000); }
+        };
+        window.onkeyup = (e) => keys[e.code] = false;
+
+        const wrap = document.getElementById('joystick-wrapper'), knob = document.getElementById('joystick-knob');
+        wrap.ontouchmove = (e) => {
+            sitting = false; document.getElementById('speech-bubble').style.display = 'none';
+            const t = e.touches[0], r = wrap.getBoundingClientRect();
+            const dx = t.clientX - (r.left + 50), dy = t.clientY - (r.top + 50);
+            const dist = Math.min(Math.sqrt(dx*dx+dy*dy), 40), ang = Math.atan2(dy, dx);
+            knob.style.transform = `translate(${Math.cos(ang)*dist}px, ${Math.sin(ang)*dist}px)`;
+            move.x = (Math.cos(ang)*dist)/40; move.z = (Math.sin(ang)*dist)/40;
+        };
+        wrap.ontouchend = () => { knob.style.transform = `translate(0,0)`; move = {x:0, z:0}; };
+
+        function animate() {
+            requestAnimationFrame(animate); const time = performance.now() * 0.001;
+            gFace.material[4].map = (Math.sin(time * 2.5) > 0.98) ? faceBlink : faceHappy;
+            flame.scale.setScalar(1 + Math.sin(time * 25) * 0.2);
+            heart.rotation.y += 0.02; heart.position.y = 12 + Math.sin(time*2);
+            
+            const hue = (time * 50) % 360;
+            stars.material.color.setHSL(hue / 360, 1, 0.8);
+            stars.material.opacity = 0.5 + Math.sin(time * 5) * 0.4;
+
+            // Bunny logic: Come closer if girl is near
+            bunnies.forEach(b => {
+                const d = b.position.distanceTo(girl.position);
+                if(d < 10) { b.lookAt(girl.position.x, 0.3, girl.position.z); b.translateZ(0.05); }
+                b.position.y = 0.3 + Math.abs(Math.sin(time*10 + b.position.x))*0.4;
+            });
+
+            if (sitting) {
+                skyCtx.clearRect(0,0,2048,256);
+                skyCtx.shadowBlur = 25; skyCtx.shadowColor = `hsl(${hue}, 100%, 70%)`;
+                skyCtx.fillStyle = `hsl(${hue}, 100%, 85%)`;
+                skyCtx.fillText("HAPPY NEW YEAR RHIRIE! ✨", 1024, 128);
+                skyTex.needsUpdate = true;
+                
+                boy.rotation.y = THREE.MathUtils.lerp(boy.rotation.y, 0.55, 0.1);
+                gArmL.rotation.z = -0.6; bArmR.rotation.z = 0.6;
+                skyMessage.material.opacity = THREE.MathUtils.lerp(skyMessage.material.opacity, 1, 0.05);
+                
+                // SPINS FASTER (increased rot multiplier)
+                const rot = time * 0.8; 
+                skyMessage.position.set(Math.sin(rot)*50, 45, Math.cos(rot)*50);
+                skyMessage.lookAt(0, 15, -7.3);
+                controls.target.set(0, 2, -7.3);
+
+                if(Math.random() < 0.05) activeFireworks.push(launchFirework());
+                activeFireworks.forEach((f, fi) => {
+                    const p = f.mesh.geometry.attributes.position.array;
+                    for(let i=0; i<50; i++) {
+                        p[i*3] += f.vel[i].x; p[i*3+1] += f.vel[i].y; p[i*3+2] += f.vel[i].z;
+                        f.vel[i].y -= 0.005;
+                    }
+                    f.mesh.geometry.attributes.position.needsUpdate = true;
+                    f.mesh.material.opacity -= 0.01;
+                });
+
+                balloons.forEach((b, i) => {
+                    b.position.y += 0.05;
+                    b.children[0].material.color.setHSL((time * 0.2 + i * 0.1) % 1, 0.8, 0.6);
+                });
+
+                const v = new THREE.Vector3(1.4, 3, -7.3).project(camera);
+                const bub = document.getElementById('speech-bubble');
+                bub.style.left = (v.x * 0.5 + 0.5) * window.innerWidth + 'px'; bub.style.top = (-(v.y * 0.5) + 0.5) * window.innerHeight + 'px';
+            } else {
+                boy.lookAt(girl.position.x, 1.2, girl.position.z);
+                bArmL.rotation.z = bArmR.rotation.z = 0; gArmL.rotation.z = 0;
+                skyMessage.material.opacity = THREE.MathUtils.lerp(skyMessage.material.opacity, 0, 0.05);
+            }
+
+            petals.material.opacity = THREE.MathUtils.lerp(petals.material.opacity, sitting ? 1 : 0, 0.05);
+            if(sitting) {
+                const pArr = petals.geometry.attributes.position.array;
+                for(let i=0; i<150; i++) { pArr[i*3+1] -= 0.07; if(pArr[i*3+1] < 0) pArr[i*3+1] = 25; }
+                petals.geometry.attributes.position.needsUpdate = true;
+            }
+
+            if(!sitting) {
+                const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+                const rgt = new THREE.Vector3().crossVectors(camera.up, fwd).normalize();
+                const fX = (keys['KeyA'] ? 1 : keys['KeyD'] ? -1 : -move.x), fZ = (keys['KeyW'] ? 1 : keys['KeyS'] ? -1 : -move.z);
+                if(fX !== 0 || fZ !== 0) {
+                    girl.position.addScaledVector(fwd, fZ * 0.18); girl.position.addScaledVector(rgt, fX * 0.18);
+                    girl.rotation.y = Math.atan2(fX, fZ) + Math.atan2(fwd.x, fwd.z);
+                    gLegL.rotation.x = Math.sin(time*12)*0.7; gLegR.rotation.x = -Math.sin(time*12)*0.7;
+                    controls.target.copy(girl.position);
+                }
+                if(waving) gArmR.rotation.z = Math.sin(time*15)*1.2; else gArmR.rotation.z = 0;
+            } else { gLegL.rotation.x = gLegR.rotation.x = -Math.PI/2; }
+            controls.update(); renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
